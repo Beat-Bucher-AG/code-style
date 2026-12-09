@@ -25,6 +25,8 @@ same .gitattributes shared
 same lefthook.yml shared
 same .github/workflows/code-style.yml shared
 same .claude/rules/team.md shared
+same .claude/settings.json shared
+same .claude/hooks/format-and-lint.mjs shared
 
 if [ -n "$(git ls-files '*.csproj')" ]; then
   same Directory.Build.targets dotnet

@@ -15,6 +15,7 @@ Formatting happens automatically in two places:
 | `templates/shared/.gitattributes` | Line endings in git (LF, except `.cmd` and `.bat`). |
 | `templates/shared/lefthook.yml` | Git hook that formats the committed files before every commit. Prettier runs in every folder with a `package.json`. |
 | `templates/shared/.claude/rules/team.md` | Team rules for Claude Code. Claude loads them automatically in addition to the `CLAUDE.md` of the project, which stays free for project rules. |
+| `templates/shared/.claude/settings.json`, `templates/shared/.claude/hooks/format-and-lint.mjs` | Hook for Claude Code. After every file change by Claude, it formats the file and runs ESLint on it, not only at the commit. ESLint errors go back to Claude, so it fixes them right away. Warnings do not block. Needs Node.js on the machine, also in repositories with only .NET. Personal Claude settings go into `.claude/settings.local.json`, which is not committed. |
 | `templates/shared/.github/workflows/code-style.yml` | Workflow that runs the check in every pull request. |
 | `templates/dotnet/Directory.Build.targets` | Installs the git hook and restores CSharpier automatically when a .NET project is restored or built. |
 | `templates/node/.prettierrc` | Prettier settings, including the plugins for sorted imports and Tailwind classes. |
@@ -27,7 +28,7 @@ Formatting happens automatically in two places:
 
 The workflow in each repository only calls the shared workflow of this repository. The shared workflow loads the templates from `main` and runs `check.sh`. The check:
 
-1. Compares `.editorconfig`, `.gitattributes`, `lefthook.yml`, `.claude/rules/team.md` and the workflow file with the templates. They must be exactly the same.
+1. Compares `.editorconfig`, `.gitattributes`, `lefthook.yml`, the files in `.claude/` and the workflow file with the templates. They must be exactly the same.
 2. If the repository contains a `.csproj` file: compares `Directory.Build.targets` and checks that the CSharpier version in `.config/dotnet-tools.json` is at least the minimum version.
 3. For every folder with a `package.json` (the root or, in a monorepo, for example `frontend/`): compares `.prettierrc`, checks that `.prettierignore` starts with the template, checks that Prettier has an exact version (without `^` or `~`) that is at least the minimum version, and checks that the plugins and Lefthook are installed.
 4. Runs `csharpier check` and `prettier --check` on the whole repository.
