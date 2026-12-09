@@ -18,7 +18,7 @@ Formatting happens automatically in two places:
 | `templates/shared/.github/workflows/code-style.yml` | Workflow that runs the check in every pull request. |
 | `templates/dotnet/Directory.Build.targets` | Installs the git hook and restores CSharpier automatically when a .NET project is restored or built. |
 | `templates/node/.prettierrc` | Prettier settings, including the plugins for sorted imports and Tailwind classes. |
-| `templates/node/.prettierignore` | Files that Prettier does not format. Files from `.gitignore` are ignored automatically. |
+| `templates/node/.prettierignore` | Files that Prettier does not format. A `.gitignore` in the same folder is applied automatically, one in a parent folder is not. |
 | `versions/csharpier`, `versions/prettier` | The minimum version of each formatter. |
 | `check.sh` | The script that the workflow runs. |
 | `.github/workflows/code-style.yml` | The shared workflow that every repository calls. |

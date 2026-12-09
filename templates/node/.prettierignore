@@ -1,4 +1,4 @@
-# Files from .gitignore are ignored automatically.
+# Files from a .gitignore in this folder are ignored automatically, but not from a .gitignore in a parent folder.
 
 # Lockfiles
 package-lock.json
