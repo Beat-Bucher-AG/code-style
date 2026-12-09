@@ -1,0 +1,13 @@
+# Files from .gitignore are ignored automatically.
+
+# Lockfiles
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Generated or minified
+*.generated.*
+*.min.js
+*.min.css
+
+# Project specific entries below this line

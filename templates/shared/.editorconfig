@@ -9,9 +9,10 @@ indent_style = space
 indent_size = 4
 max_line_length = 160
 
+[*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss,html,md,yml,yaml}]
+indent_size = 2
+
 [*.cs]
-indent_size = 4
-max_line_length = 160
 dotnet_diagnostic.IDE0055.severity = none
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_using_directive_placement = outside_namespace:warning

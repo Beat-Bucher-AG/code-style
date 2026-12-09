@@ -5,9 +5,16 @@ pre-commit:
       run: dotnet csharpier format {staged_files}
       stage_fixed: true
 
+    # Runs Prettier once in every folder with a package.json, only on the staged files of that folder.
     - name: prettier
-      glob: "*.{js,jsx,ts,tsx,css,scss,json,md}"
-      run: npx prettier --write {staged_files}
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,css,scss,json,md}"
+      run: |
+        for p in $(git ls-files package.json '*/package.json'); do
+          d=$(dirname "$p")
+          files=""
+          for f in {staged_files}; do
+            if [ "$d" = "." ]; then files="$files $f"; else case "$f" in "$d"/*) files="$files ${f#"$d"/}" ;; esac; fi
+          done
+          if [ -n "$files" ]; then (cd "$d" && npx prettier --write --ignore-unknown $files); fi
+        done
       stage_fixed: true
-      skip:
-        - run: test ! -f package.json

@@ -1,7 +1,7 @@
 name: code-style
 
 on:
-  pull_request:
+  workflow_call:
 
 jobs:
   code-style:
@@ -13,10 +13,10 @@ jobs:
       - name: Load templates
         uses: actions/checkout@v4
         with:
-          repository: bbag/code-style
+          repository: Beat-Bucher-AG/code-style
           path: .code-style
 
-      - name: Move templates from the repo folder
+      - name: Move templates out of the repo folder
         run: mv .code-style "$RUNNER_TEMP/code-style"
 
       - name: Check code style

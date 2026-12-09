@@ -5,36 +5,56 @@ T="$RUNNER_TEMP/code-style/templates"
 V="$RUNNER_TEMP/code-style/versions"
 LINK="https://github.com/Beat-Bucher-AG/code-style/tree/main/templates"
 errors=0
+prefix=""
 
 fail() { echo "::error::$1"; errors=$((errors + 1)); }
-same() { diff -q "$1" "$T/$2/$1" > /dev/null 2>&1 || fail "$1 fehlt oder weicht ab. Vorlage: $LINK/$2"; }
-allowed() { grep -qxF "$1" "$2"; }
-list() { grep -v '^[[:space:]]*$' "$1" | paste -sd ' ' -; }
-latest() { grep -v '^[[:space:]]*$' "$1" | tail -n 1; }
+same() { diff -q "$1" "$T/$2/$1" > /dev/null 2>&1 || fail "$prefix$1 fehlt oder weicht ab. Vorlage: $LINK/$2"; }
+starts_with() {
+  n=$(wc -l < "$T/$2/$1")
+  [ -f "$1" ] && head -n "$n" "$1" | diff -q - "$T/$2/$1" > /dev/null 2>&1 \
+    || fail "$prefix$1 fehlt oder beginnt nicht mit der Vorlage. Eigene Einträge nur am Ende. Vorlage: $LINK/$2"
+}
+min() { grep -v '^[[:space:]]*$' "$1" | head -n 1; }
+# Exact version (no ^ or ~) that is at least the minimum version.
+allowed() {
+  [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$(printf '%s\n%s\n' "$(min "$2")" "$1" | sort -V | head -n 1)" = "$(min "$2")" ]
+}
 
 same .editorconfig shared
 same .gitattributes shared
 same lefthook.yml shared
+same .github/workflows/code-style.yml shared
+same .claude/rules/team.md shared
 
 if [ -n "$(git ls-files '*.csproj')" ]; then
   same Directory.Build.targets dotnet
   CSHARPIER_VERSION=$(jq -r '.tools.csharpier.version // "fehlt"' .config/dotnet-tools.json 2>/dev/null || echo fehlt)
   allowed "$CSHARPIER_VERSION" "$V/csharpier" \
-    || fail "CSharpier muss mit einer erlaubten Version in .config/dotnet-tools.json stehen (gefunden: $CSHARPIER_VERSION, erlaubt: $(list "$V/csharpier")). Fix: dotnet tool update csharpier --version $(latest "$V/csharpier")"
+    || fail "CSharpier muss in .config/dotnet-tools.json mit einer exakten Version ab $(min "$V/csharpier") stehen (gefunden: $CSHARPIER_VERSION). Fix: dotnet tool update csharpier"
 fi
 
-if [ -f package.json ]; then
-  same .prettierrc node
-  actual=$(jq -r '.devDependencies.prettier // "fehlt"' package.json)
-  allowed "$actual" "$V/prettier" \
-    || fail "prettier muss exakt eine erlaubte Version sein (gefunden: $actual, erlaubt: $(list "$V/prettier")). Fix: npm install --save-dev --save-exact prettier@$(latest "$V/prettier")"
-  for plugin in $(jq -r '.plugins[]?' "$T/node/.prettierrc"); do
-    jq -e --arg p "$plugin" '.devDependencies[$p]' package.json > /dev/null \
-      || fail "$plugin fehlt. Fix: npm install --save-dev --save-exact $plugin"
-  done
-  jq -e '.devDependencies.lefthook' package.json > /dev/null \
-    || fail "lefthook fehlt. Fix: npm install --save-dev lefthook"
-fi
+# Every folder with a package.json is checked on its own (for example a frontend folder in a monorepo).
+NODE_DIRS=$(git ls-files package.json '*/package.json' | xargs -r -n 1 dirname)
+
+for d in $NODE_DIRS; do
+  (
+    cd "$d"
+    errors=0
+    prefix=$([ "$d" = "." ] || echo "$d/")
+    same .prettierrc node
+    starts_with .prettierignore node
+    actual=$(jq -r '.devDependencies.prettier // "fehlt"' package.json)
+    allowed "$actual" "$V/prettier" \
+      || fail "${prefix}package.json: prettier muss mit einer exakten Version ab $(min "$V/prettier") stehen, ohne ^ oder ~ (gefunden: $actual). Fix in $d: npm install --save-dev --save-exact prettier@latest"
+    for plugin in $(jq -r '.plugins[]?' "$T/node/.prettierrc"); do
+      jq -e --arg p "$plugin" '.devDependencies[$p]' package.json > /dev/null \
+        || fail "${prefix}package.json: $plugin fehlt. Fix in $d: npm install --save-dev --save-exact $plugin"
+    done
+    jq -e '.devDependencies.lefthook' package.json > /dev/null \
+      || fail "${prefix}package.json: lefthook fehlt. Fix in $d: npm install --save-dev lefthook"
+    exit "$errors"
+  ) || errors=$((errors + 1))
+done
 
 [ "$errors" -eq 0 ] || exit 1
 
@@ -43,7 +63,8 @@ if [ -n "$(git ls-files '*.csproj')" ]; then
   "$RUNNER_TEMP/tools/csharpier" check .
 fi
 
-if [ -f package.json ]; then
-  npm ci --ignore-scripts
-  npx prettier --check .
-fi
+for d in $NODE_DIRS; do
+  (cd "$d" && npm ci --ignore-scripts && npx prettier --check .) || errors=$((errors + 1))
+done
+
+[ "$errors" -eq 0 ] || exit 1

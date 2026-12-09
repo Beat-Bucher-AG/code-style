@@ -8,5 +8,7 @@
     <Error Condition="'$(LefthookExitCode)' != '0'"
            Text="Lefthook fehlt auf diesem Rechner. Einmal installieren: winget install evilmartians.lefthook, danach IDE neu starten." />
     <Exec Command="lefthook install" WorkingDirectory="$(MSBuildThisFileDirectory)" StandardOutputImportance="Low" />
+    <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildThisFileDirectory)" StandardOutputImportance="Low"
+          Condition="Exists('$(MSBuildThisFileDirectory).config/dotnet-tools.json')" />
   </Target>
 </Project>

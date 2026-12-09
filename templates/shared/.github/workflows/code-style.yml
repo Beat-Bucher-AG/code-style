@@ -1,0 +1,8 @@
+name: code-style
+
+on:
+  pull_request:
+
+jobs:
+  code-style:
+    uses: Beat-Bucher-AG/code-style/.github/workflows/code-style.yml@main
