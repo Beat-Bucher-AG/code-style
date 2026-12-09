@@ -5,7 +5,7 @@ Shared formatting rules for all repositories of the team, for .NET and Node.js. 
 Formatting happens automatically in two places:
 
 - **Before every commit** on your machine. Lefthook runs CSharpier and Prettier on the files you commit.
-- **In every pull request.** A GitHub Actions workflow checks that the repository uses the current templates and that all files are formatted.
+- **In every pull request and on every push to `dev` and `main`.** A GitHub Actions workflow checks that the repository uses the current templates and that all files are formatted.
 
 ## What is in it
 
