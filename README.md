@@ -46,7 +46,7 @@ winget install evilmartians.lefthook
 
 Restart your IDE afterwards, so it finds the new command. Everything else is installed automatically:
 
-- **.NET:** the first restore or build of a project runs `dotnet tool restore` and `lefthook install`. If Lefthook is missing, the build stops and tells you to install it.
+- **.NET:** every restore or build runs `dotnet tool restore`, and `lefthook install` if the git hook is missing. If Lefthook is missing, the build stops and tells you to install it.
 - **Node.js:** `npm install` installs Prettier, its plugins and Lefthook, and installs the git hook. Repositories with only Node.js do not need the global Lefthook.
 
 ## Add code-style to a repository

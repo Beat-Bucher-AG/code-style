@@ -11,7 +11,13 @@
             Condition="'$(LefthookExitCode)' != '0'"
             Text="Lefthook fehlt auf diesem Rechner. Einmal installieren: winget install evilmartians.lefthook, danach IDE neu starten."
         />
-        <Exec Command="lefthook install" WorkingDirectory="$(MSBuildThisFileDirectory)" StandardOutputImportance="Low" />
+        <!-- Only when the hook is missing: projects restore in parallel and would replace the hook at the same time. -->
+        <Exec
+            Command="lefthook install"
+            WorkingDirectory="$(MSBuildThisFileDirectory)"
+            StandardOutputImportance="Low"
+            Condition="!Exists('$(MSBuildThisFileDirectory).git/hooks/pre-commit')"
+        />
         <Exec
             Command="dotnet tool restore"
             WorkingDirectory="$(MSBuildThisFileDirectory)"
