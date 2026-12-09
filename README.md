@@ -81,6 +81,8 @@ For Node.js, in every folder with a `package.json`:
 npm install --save-dev --save-exact prettier prettier-plugin-organize-imports prettier-plugin-tailwindcss lefthook
 ```
 
+If the repository already has a `dotnet-tools.json` in a subfolder (for example for `dotnet-ef`), move its tools into the new manifest in the root and delete the old file. A manifest with `"isRoot": true` in a subfolder hides the root manifest, and the git hook does not find CSharpier.
+
 This installs the latest versions. Each repository keeps its exact version, so everybody who works on it formats the same way. Different repositories can use different versions, as long as they are not older than the minimum in `versions/`.
 
 ### 4. Format everything once
@@ -111,7 +113,18 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ### 6. Open the pull request
 
-The workflow runs for the first time in this pull request. When it is green, the repository is done.
+The workflow runs for the first time in this pull request. Merge it with a merge commit, not with squash, otherwise the hash in `.git-blame-ignore-revs` is wrong.
+
+### 7. Protect the branches
+
+In the repository on GitHub, go to **Settings** > **Rules** > **Rulesets** > **New branch ruleset**:
+
+- **Target branches:** `dev` and `main` (or the branches the repository uses).
+- **Rules:** Restrict deletions, Block force pushes, Require a pull request before merging, Require status checks to pass.
+- **Status check:** select `code-style / code-style` from the suggestions, with the source GitHub Actions. It only appears after the check has run once. Do not type the name by hand: a check with a wrong name never reports and blocks every pull request.
+- **Bypass list:** only if people need to push directly for a while. Use a team with exactly these people, not a role like Repository admin, so nobody else can bypass the rules.
+
+The check also runs on every push to `dev` and `main`, so a direct push that bypasses the rules still shows a red mark on the commit if something is not formatted.
 
 ## Change a rule or a version
 
@@ -123,4 +136,5 @@ The workflow runs for the first time in this pull request. When it is green, the
 - **The build says Lefthook is missing:** install it as described in step 1 and restart your IDE. On a build server, set the environment variable `CI=true` or `LEFTHOOK=0`.
 - **The commit changes files you did not touch:** they were not formatted before. Commit them together with your change, or format the whole repository once in a separate commit.
 - **The check says a file is different, but it looks the same:** the line endings are probably different. Copy the file again from the template and run `git add --renormalize .`.
+- **`Directory.Build.targets` differs after `dotnet csharpier format`:** CSharpier also formats MSBuild files. The template is already formatted the same way, so copy it again from the template.
 - **The check fails after a change in this repository:** copy the changed templates into your repository, as described in the error message.
